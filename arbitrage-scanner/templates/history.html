@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Arbitrage History</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-dark text-white">
+    <div class="container mt-4">
+        <h2>Historical Arbitrage Opportunities</h2>
+        <table class="table table-dark">
+            <thead>
+                <tr>
+                    <th>Sport</th>
+                    <th>Match</th>
+                    <th>Bookmakers</th>
+                    <th>Odds</th>
+                    <th>Profit Margin</th>
+                    <th>Potential Profit</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in history %}
+                <tr>
+                    <td>{{ item[1] }}</td>
+                    <td>{{ item[2] }}</td>
+                    <td>{{ item[3] }} vs {{ item[4] }}</td>
+                    <td>{{ item[5] }} / {{ item[6] }}</td>
+                    <td>{{ item[7] }}%</td>
+                    <td>${{ item[10] }}</td>
+                    <td>{{ item[11] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

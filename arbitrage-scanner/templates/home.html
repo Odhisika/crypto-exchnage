@@ -1,0 +1,231 @@
+# HTML Templates (create templates/ directory)
+HTML_TEMPLATE = '''
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sports Arbitrage Scanner Pro</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .profit-high { background: linear-gradient(45deg, #28a745, #20c997); }
+        .profit-medium { background: linear-gradient(45deg, #ffc107, #fd7e14); }
+        .profit-low { background: linear-gradient(45deg, #6c757d, #495057); }
+        .opportunity-card { transition: transform 0.2s; }
+        .opportunity-card:hover { transform: translateY(-2px); }
+        .bg-dark-custom { background: linear-gradient(135deg, #1e3c72, #2a5298); }
+    </style>
+</head>
+<body class="bg-dark text-white">
+    <nav class="navbar navbar-expand-lg bg-dark-custom">
+        <div class="container">
+            <a class="navbar-brand text-white" href="/">
+                <i class="fas fa-chart-line me-2"></i>Arbitrage Scanner Pro
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link text-white" href="/history">
+                    <i class="fas fa-history me-1"></i>History
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h2><i class="fas fa-crosshairs me-2"></i>Live Arbitrage Opportunities</h2>
+                <p class="text-muted">Real-time scanning across 15+ bookmakers</p>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex gap-2">
+                    <select class="form-select" id="sportFilter">
+                        <option value="">All Sports</option>
+                        <option value="soccer_epl">Premier League</option>
+                        <option value="americanfootball_nfl">NFL</option>
+                        <option value="basketball_nba">NBA</option>
+                        <option value="tennis_atp">ATP Tennis</option>
+                        <option value="baseball_mlb">MLB</option>
+                        <option value="icehockey_nhl">NHL</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="refreshOpportunities()">
+                        <i class="fas fa-sync-alt" id="refreshIcon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="loadingIndicator" class="text-center my-5" style="display: none;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Scanning bookmakers...</p>
+        </div>
+
+        <div id="opportunitiesContainer" class="row">
+            <!-- Opportunities will be loaded here -->
+        </div>
+
+        <div id="noOpportunities" class="text-center my-5" style="display: none;">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h4>No Arbitrage Opportunities Found</h4>
+            <p class="text-muted">Try selecting a different sport or check back later.</p>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let refreshInterval;
+
+        function showLoading() {
+            document.getElementById('loadingIndicator').style.display = 'block';
+            document.getElementById('opportunitiesContainer').innerHTML = '';
+            document.getElementById('noOpportunities').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingIndicator').style.display = 'none';
+        }
+
+        function getProfitClass(margin) {
+            if (margin >= 5) return 'profit-high';
+            if (margin >= 2) return 'profit-medium';
+            return 'profit-low';
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+            }).format(amount);
+        }
+
+        function renderOpportunities(opportunities) {
+            hideLoading();
+            const container = document.getElementById('opportunitiesContainer');
+            
+            if (opportunities.length === 0) {
+                document.getElementById('noOpportunities').style.display = 'block';
+                return;
+            }
+
+            container.innerHTML = opportunities.map(opp => `
+                <div class="col-lg-6 col-xl-4 mb-4">
+                    <div class="card opportunity-card h-100 bg-dark border-secondary">
+                        <div class="card-header ${getProfitClass(opp.profit_margin)} text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0"><i class="fas fa-trophy me-1"></i>${opp.sport}</h6>
+                                <span class="badge bg-light text-dark">${opp.profit_margin}% profit</span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title text-primary">${opp.match}</h5>
+                            
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <div class="text-center p-2 bg-secondary rounded">
+                                        <small class="text-muted">${opp.bookmaker1}</small>
+                                        <div class="fw-bold">${opp.odds1}</div>
+                                        <small>${opp.team1}</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-center p-2 bg-secondary rounded">
+                                        <small class="text-muted">${opp.bookmaker2}</small>
+                                        <div class="fw-bold">${opp.odds2}</div>
+                                        <small>${opp.team2}</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <small class="text-muted">ROI</small>
+                                    <div class="fw-bold text-success">${opp.roi}%</div>
+                                </div>
+                                <div class="col-4">
+                                    <small class="text-muted">Profit</small>
+                                    <div class="fw-bold text-success">${formatCurrency(opp.stakes.guaranteed_profit)}</div>
+                                </div>
+                                <div class="col-4">
+                                    <small class="text-muted">Stakes</small>
+                                    <div class="fw-bold">${formatCurrency(opp.stakes.stake1 + opp.stakes.stake2)}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>
+                                ${opp.commence_time ? new Date(opp.commence_time).toLocaleString() : 'Time TBD'}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadOpportunities(sport = '') {
+            showLoading();
+            
+            try {
+                const response = await fetch(`/api/opportunities?sport=${sport}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    renderOpportunities(data.opportunities);
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                hideLoading();
+                console.error('Error loading opportunities:', error);
+                document.getElementById('opportunitiesContainer').innerHTML = `
+                    <div class="col-12">
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Error loading opportunities: ${error.message}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function refreshOpportunities() {
+            const sport = document.getElementById('sportFilter').value;
+            const icon = document.getElementById('refreshIcon');
+            
+            icon.classList.add('fa-spin');
+            setTimeout(() => icon.classList.remove('fa-spin'), 2000);
+            
+            loadOpportunities(sport);
+        }
+
+        // Event listeners
+        document.getElementById('sportFilter').addEventListener('change', function() {
+            loadOpportunities(this.value);
+        });
+
+        // Auto-refresh every 5 minutes
+        function startAutoRefresh() {
+            refreshInterval = setInterval(() => {
+                const sport = document.getElementById('sportFilter').value;
+                loadOpportunities(sport);
+            }, 300000); // 5 minutes
+        }
+
+        // Initial load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOpportunities();
+            startAutoRefresh();
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>
+'''
